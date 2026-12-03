@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Xanax notlar</title>
+<style>
+  :root {
+    --bg: #f6f4ef;
+    --card: #ffffff;
+    --ink: #161616;
+    --muted: #6b6760;
+    --line: #e2ded5;
+    --accent: #d42e12;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121212;
+      --card: #1b1b1b;
+      --ink: #ecebe7;
+      --muted: #9a968e;
+      --line: #2c2c2c;
+      --accent: #ff5a3a;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+    -webkit-text-size-adjust: 100%;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { font-weight: 700; letter-spacing: .02em; }
+  .brand span { color: var(--accent); }
+  #count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 15px; }
+  #menuBtn {
+    background: none; border: 1px solid var(--line); color: var(--ink);
+    border-radius: 8px; padding: 6px 12px; font-size: 15px;
+  }
+  .progress { height: 3px; background: var(--line); }
+  .progress div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+
+  #deck {
+    flex: 1;
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  #deck::-webkit-scrollbar { display: none; }
+  .slide {
+    flex: 0 0 100%;
+    scroll-snap-align: start;
+    overflow-y: auto;
+    padding: 20px 16px 28px;
+  }
+  .card {
+    max-width: 640px;
+    margin: 0 auto;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px 20px 24px;
+  }
+  .num {
+    font-size: 13px; font-weight: 700; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--accent);
+  }
+  h2 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 400;
+    font-size: 30px;
+    line-height: 1.15;
+    margin: 6px 0 18px;
+  }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li {
+    font-size: 19px;
+    line-height: 1.45;
+    padding: 11px 0 11px 18px;
+    border-top: 1px solid var(--line);
+    position: relative;
+  }
+  li::before {
+    content: ""; position: absolute; left: 0; top: 22px;
+    width: 7px; height: 7px; background: var(--accent); border-radius: 50%;
+  }
+  li.say { font-style: italic; }
+  li.say::before { background: var(--muted); }
+  b { color: var(--accent); }
+  .next {
+    margin-top: 18px; font-size: 15px; color: var(--muted);
+  }
+  .next strong { color: var(--ink); font-weight: 600; }
+
+  .nums { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .nums div {
+    border: 1px solid var(--line); border-radius: 10px; padding: 12px;
+  }
+  .nums strong {
+    display: block; font-family: Georgia, serif; font-size: 26px; color: var(--accent);
+    font-weight: 400;
+  }
+  .nums span { font-size: 15px; color: var(--muted); }
+
+  nav.bar {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+  }
+  nav.bar button {
+    font-size: 18px; padding: 14px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+  }
+  nav.bar button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  nav.bar button:disabled { opacity: .35; }
+
+  #menu {
+    position: fixed; inset: 0; background: var(--bg); z-index: 10;
+    display: none; flex-direction: column;
+  }
+  #menu.open { display: flex; }
+  #menu header { justify-content: space-between; }
+  #menu ol { list-style: none; margin: 0; padding: 8px 16px 24px; overflow-y: auto; }
+  #menu li { padding: 0; border-top: 1px solid var(--line); }
+  #menu li::before { display: none; }
+  #menu a {
+    display: flex; gap: 14px; padding: 14px 4px; color: var(--ink);
+    text-decoration: none; font-size: 18px;
+  }
+  #menu a span { color: var(--accent); font-variant-numeric: tabular-nums; min-width: 24px; }
+  #menu a.current { font-weight: 700; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">Xanax <span>notlar</span></div>
+  <div id="count">1 / 14</div>
+  <button id="menuBtn" type="button">Slaytlar</button>
+</header>
+<div class="progress"><div id="bar"></div></div>
+
+<main id="deck">
+
+  <section class="slide" data-title="Kapak"><div class="card">
+    <div class="num">Slayt 1</div>
+    <h2>Kapak</h2>
+    <ul>
+      <li class="say">"Merhaba, ben Oğulcan, zaten tanıyorsunuz."</li>
+      <li>Neden Xanax: popüler kültüre çökmüş, lakabı <b>"Xanny"</b></li>
+      <li>Aslında iki Xanax var: farmakolojide ve şarkılarda</li>
+      <li>Aynı molekül, farklı hikâye</li>
+    </ul>
+    <p class="next">Geçiş: <strong>"Önce farmakolojiden başlayalım."</strong></p>
+  </div></section>
+
+  <section class="slide" data-title="Farmakolojide Xanax"><div class="card">
+    <div class="num">Slayt 2</div>
+    <h2>Farmakolojide Xanax</h2>
+    <ul>
+      <li>Prospektüsü açalım, kimsenin okumadığı kâğıt</li>
+      <li>Etken madde <b>alprazolam</b>, benzodiazepin</li>
+      <li>Reçeteyle; "bir kutu Xanax" diyemezsin, doktor yazmalı</li>
+      <li>Tablet: 0,25 · 0,5 · 1 mg</li>
+    </ul>
+  </div></section>
+
+  <section class="slide" data-title="Ne için yazılır?"><div class="card">
+    <div class="num">Slayt 3</div>
+    <h2>Ne için yazılır?</h2>
+    <ul>
+      <li>ABD: <b>yaygın anksiyete</b> ve <b>panik bozukluk</b></li>
+      <li>Türkiye talimatı: depresyon tedavisi için önerilmez</li>
+      <li>Benzetme: ateş düşürücü ile antibiyotik. Xanax ateş düşürücü, kaygıyı bastırır ama sebebi çözmez</li>
+      <li>Üst sınır <b>12 hafta</b> (azaltma dahil), normalde 4 haftadan fazla yazılmaz</li>
+    </ul>
+  </div></section>
+
+  <section class="slide" data-title="Nasıl çalışır?"><div class="card">
+    <div class="num">Slayt 4</div>
+    <h2>Nasıl çalışır?</h2>
+    <ul>
+      <li><b>GABA</b> = beynin freni</li>
+      <li>GABA-A reseptöründe benzodiazepin bölgesine bağlanır, GABA'yı güçlendirir</li>
+      <li>Pozitif allosterik modülatör: fren değil, freni güçlendiren servo</li>
+      <li>Klor girer, nöron hiperpolarize olur, ateşlemesi zorlaşır</li>
+    </ul>
+  </div></section>
+
+  <section class="slide" data-title="Hızlı rahatlama, hızlı düşüş"><div class="card">
+    <div class="num">Slayt 5</div>
+    <h2>Hızlı rahatlama, hızlı düşüş</h2>
+    <ul>
+      <li>Etki <b>~30 dk</b>, tepe <b>1-2 saat</b>, yarı ömür <b>~11 saat</b></li>
+      <li>İlaç çekilince kaygı daha sert döner: <b>rebound</b></li>
+      <li>Benzetme: ayrılık sonrası rebound ilişki</li>
+    </ul>
+    <p class="next">Bağlantı: <strong>"Şarkılardaki Xanax'ı doğuran ikili tam olarak bu."</strong></p>
+  </div></section>
+
+  <section class="slide" data-title="Kimler kullanmamalı?"><div class="card">
+    <div class="num">Slayt 6</div>
+    <h2>Kimler kullanmamalı?</h2>
+    <ul>
+      <li>Uyku apnesi, şiddetli solunum sorunu (ilaç solunumu baskılıyor)</li>
+      <li>Miyastenia gravis, şiddetli karaciğer sorunu, gebelik</li>
+      <li>Karaciğerde <b>CYP3A4</b> ile yıkılır</li>
+      <li>Mantar ilacı ketokonazol kan düzeyini <b>~4 kat</b> artırır</li>
+    </ul>
+    <p class="next">Geçiş: <strong>"Alkol ve ağrı kesicilere birazdan geleceğiz."</strong></p>
+  </div></section>
+
+  <section class="slide" data-title="İki Xanax"><div class="card">
+    <div class="num">Slayt 7</div>
+    <h2>İki Xanax</h2>
+    <ul>
+      <li>Solda: doktor, doz, kontrol var</li>
+      <li>Sağda: bunların hiçbiri yok</li>
+    </ul>
+    <p class="next">Geçiş: <strong>"Gelin ona bakalım."</strong></p>
+  </div></section>
+
+  <section class="slide" data-title="Sokaktaki Xanax"><div class="card">
+    <div class="num">Slayt 8</div>
+    <h2>Sokaktaki Xanax (rap listesi)</h2>
+    <ul>
+      <li>2015-2019: Future, Kanye, Lil Uzi Vert, Travis Scott</li>
+      <li>Sicko Mode, Drake'in kısmı: <b>"half a Xan"</b>, yarım Xanax uçuş boyunca uyutmuş</li>
+      <li>Hiçbirinde doktor, doz, kontrol yok; sıradan bir şey gibi</li>
+    </ul>
+    <p class="next">Geçiş: <strong>"Şimdi sokaktaki karşılığına bakalım."</strong></p>
+  </div></section>
+
+  <section class="slide" data-title="Kısır döngü"><div class="card">
+    <div class="num">Slayt 9</div>
+    <h2>Kısır döngü</h2>
+    <ul>
+      <li>Neden kullanıyorlar: hızlı rahatlama, keyif, kendi kendine tedavi</li>
+      <li><b>Tolerans</b>: aynı etki için daha yüksek doz</li>
+      <li>Yoksunluk: kaygı, titreme, terleme, kusma; ağırda halüsinasyon, nöbet</li>
+      <li>Döngü: kullan, kes, sıkıntı, yine kullan. Artık yoksunluktan kaçmak için</li>
+      <li>Azaltma: <b>3 günde en fazla 0,5 mg</b></li>
+      <li class="say">"Bir gecede kesmek kahramanlık değil."</li>
+      <li>Yüksek doz işareti: sersemlik, aşırı uyku, dilin dolaşması</li>
+    </ul>
+  </div></section>
+
+  <section class="slide" data-title="Karışımlar"><div class="card">
+    <div class="num">Slayt 10</div>
+    <h2>Karışımlar tehlikeyi katlar</h2>
+    <ul>
+      <li>ABD etiketinin en üstünde kutulu uyarı: opioid</li>
+      <li>Alkol GABA'yı güçlendirir, opioid solunum merkezini baskılar, nefes zayıflar</li>
+      <li><b>%91,4</b>: ABD, 23 eyalet, 2019-2020; benzo ölümlerinde opioid de var</li>
+      <li class="say">"İlaç neredeyse hiç yalnız değil."</li>
+    </ul>
+  </div></section>
+
+  <section class="slide" data-title="Sahte haplar"><div class="card">
+    <div class="num">Slayt 11</div>
+    <h2>Sahte haplar</h2>
+    <ul>
+      <li>Kanada: 20 tabletten yalnız <b>2</b>'si saf alprazolam</li>
+      <li>%70'inde başka aktif madde: etizolam, sentetik kannabinoid, fentanil türevi</li>
+      <li>Örnek küçük, "her Xanax sahte" demiyorum; ama gözle ayırt edilmiyor</li>
+      <li><b>Temmuz 2025</b>, Alberta: 16 yaşında genç, sahte hapta güçlü opioid</li>
+      <li class="say">"Benzo alıyorum sanıyor, bilmediği bir şey alıyor."</li>
+    </ul>
+  </div></section>
+
+  <section class="slide" data-title="Son söz"><div class="card">
+    <div class="num">Slayt 12</div>
+    <h2>Son söz</h2>
+    <ul>
+      <li>Bir: doktor kontrolünde, kısa süreli semptom giderici</li>
+      <li>İki: şarkılarda eğlenceli, bedeli ağır</li>
+      <li>Fark ilaçta değil, bağlamda: <b>kim, neden, kimin kontrolünde</b></li>
+      <li class="say">"Prospektüs tek bir şey söylüyor: gerçeği."</li>
+    </ul>
+  </div></section>
+
+  <section class="slide" data-title="Sorular"><div class="card">
+    <div class="num">Slayt 13</div>
+    <h2>Sorular</h2>
+    <ul>
+      <li class="say">"Şarkıda 'Xanny' duyunca aklınıza GABA-A reseptörü gelsin."</li>
+      <li class="say">"Dinlediğiniz için teşekkürler, sorusu olan var mı?"</li>
+    </ul>
+  </div></section>
+
+  <section class="slide" data-title="Sayılar"><div class="card">
+    <div class="num">Ek</div>
+    <h2>Akılda tutulacak sayılar</h2>
+    <div class="nums">
+      <div><strong>30 dk</strong><span>etki başlar</span></div>
+      <div><strong>1-2 sa</strong><span>tepe etki</span></div>
+      <div><strong>11 sa</strong><span>yarı ömür</span></div>
+      <div><strong>12 hafta</strong><span>tedavi üst sınırı</span></div>
+      <div><strong>×4</strong><span>ketokonazolle</span></div>
+      <div><strong>0,5 mg</strong><span>3 günde en fazla azaltma</span></div>
+      <div><strong>%91,4</strong><span>benzo ölümünde opioid</span></div>
+      <div><strong>2 / 20</strong><span>saf alprazolam</span></div>
+    </div>
+  </div></section>
+
+</main>
+
+<nav class="bar">
+  <button id="prev" type="button">Geri</button>
+  <button id="next" type="button" class="primary">İleri</button>
+</nav>
+
+<div id="menu">
+  <header>
+    <div class="brand">Slaytlar</div>
+    <button id="closeBtn" type="button" style="background:none;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 12px;font-size:15px">Kapat</button>
+  </header>
+  <ol id="list"></ol>
+</div>
+
+<script>
+  const deck = document.getElementById('deck');
+  const slides = [...deck.querySelectorAll('.slide')];
+  const total = slides.length;
+  const count = document.getElementById('count');
+  const bar = document.getElementById('bar');
+  const prev = document.getElementById('prev');
+  const next = document.getElementById('next');
+  const menu = document.getElementById('menu');
+  const list = document.getElementById('list');
+  let current = 0;
+
+  function go(i, smooth = true) {
+    i = Math.max(0, Math.min(total - 1, i));
+    deck.scrollTo({ left: i * deck.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+  }
+
+  function update(i) {
+    current = i;
+    count.textContent = (i + 1) + ' / ' + total;
+    bar.style.width = ((i + 1) / total * 100) + '%';
+    prev.disabled = i === 0;
+    next.disabled = i === total - 1;
+    list.querySelectorAll('a').forEach((a, j) => a.classList.toggle('current', j === i));
+    try { localStorage.setItem('xanax-notlar-slayt', i); } catch (e) {}
+  }
+
+  slides.forEach((s, i) => {
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.href = '#';
+    a.innerHTML = '<span>' + (i < 13 ? i + 1 : '+') + '</span>' + s.dataset.title;
+    a.addEventListener('click', e => { e.preventDefault(); menu.classList.remove('open'); go(i, false); });
+    li.appendChild(a);
+    list.appendChild(li);
+  });
+
+  let ticking = false;
+  deck.addEventListener('scroll', () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      const i = Math.round(deck.scrollLeft / deck.clientWidth);
+      if (i !== current) update(i);
+      ticking = false;
+    });
+  });
+
+  prev.addEventListener('click', () => go(current - 1));
+  next.addEventListener('click', () => go(current + 1));
+  document.getElementById('menuBtn').addEventListener('click', () => menu.classList.add('open'));
+  document.getElementById('closeBtn').addEventListener('click', () => menu.classList.remove('open'));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ') go(current + 1);
+    if (e.key === 'ArrowLeft') go(current - 1);
+  });
+  window.addEventListener('resize', () => go(current, false));
+
+  let start = 0;
+  try { start = parseInt(localStorage.getItem('xanax-notlar-slayt'), 10) || 0; } catch (e) {}
+  update(start);
+  requestAnimationFrame(() => go(start, false));
+</script>
+</body>
+</html>
